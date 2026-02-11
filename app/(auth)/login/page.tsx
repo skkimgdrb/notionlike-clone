@@ -1,5 +1,6 @@
 "use client"
 
+import { useState } from "react"
 import { useSearchParams } from "next/navigation"
 import { signInWithGoogle } from "@/lib/actions/auth"
 import { Button } from "@/components/ui/button"
@@ -7,6 +8,27 @@ import { Button } from "@/components/ui/button"
 export default function LoginPage() {
   const searchParams = useSearchParams()
   const errorParam = searchParams.get("error")
+  const [isLoading, setIsLoading] = useState(false)
+  const [actionError, setActionError] = useState<string | null>(null)
+
+  async function handleGoogleLogin() {
+    setIsLoading(true)
+    setActionError(null)
+    try {
+      const result = await signInWithGoogle()
+      if (result.url) {
+        window.location.href = result.url
+        return
+      }
+      if (result.error) {
+        setActionError(result.error)
+      }
+    } catch (err) {
+      setActionError(err instanceof Error ? err.message : "로그인에 실패했습니다")
+    } finally {
+      setIsLoading(false)
+    }
+  }
 
   return (
     <div className="flex min-h-screen flex-col items-center justify-center bg-background">
@@ -24,10 +46,20 @@ export default function LoginPage() {
               로그인에 실패했습니다. 다시 시도해주세요.
             </div>
           )}
+          {actionError && (
+            <div className="rounded-md bg-destructive/10 px-3 py-2 text-sm text-destructive">
+              {actionError}
+            </div>
+          )}
 
-          <form action={signInWithGoogle}>
-            <Button type="submit" variant="outline" className="w-full">
-              <svg className="mr-2 h-5 w-5" viewBox="0 0 24 24">
+          <Button
+            type="button"
+            variant="outline"
+            className="w-full"
+            onClick={handleGoogleLogin}
+            disabled={isLoading}
+          >
+            <svg className="mr-2 h-5 w-5" viewBox="0 0 24 24">
                 <path
                   fill="currentColor"
                   d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"
@@ -44,10 +76,9 @@ export default function LoginPage() {
                   fill="currentColor"
                   d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"
                 />
-              </svg>
-              Google로 계속하기
-            </Button>
-          </form>
+            </svg>
+            {isLoading ? "연결 중..." : "Google로 계속하기"}
+          </Button>
         </div>
 
         <p className="text-center text-sm text-muted-foreground">

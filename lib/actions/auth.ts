@@ -2,6 +2,7 @@
 
 import { redirect } from "next/navigation"
 import { createClient } from "@/lib/supabase/server"
+import { appUrl } from "@/lib/supabase/env"
 
 export async function getSession() {
   const supabase = await createClient()
@@ -16,20 +17,21 @@ export async function getSession() {
   }
 }
 
-export async function signInWithGoogle() {
+export async function signInWithGoogle(): Promise<{ url?: string; error?: string }> {
   const supabase = await createClient()
   const { data, error } = await supabase.auth.signInWithOAuth({
     provider: "google",
     options: {
-      redirectTo: `${process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000"}/auth/callback`,
+      redirectTo: `${appUrl}/auth/callback`,
     },
   })
   if (error) {
     return { error: error.message }
   }
   if (data.url) {
-    redirect(data.url)
+    return { url: data.url }
   }
+  return { error: "로그인 URL을 가져올 수 없습니다" }
 }
 
 export async function signOut() {
